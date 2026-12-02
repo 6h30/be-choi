@@ -47,7 +47,7 @@ jobs:
       - name: Copy the site into the app
         run: |
           mkdir -p app/www
-          cp -r index.html style.css core.js games-a.js games-b.js games-c.js shell.js manifest.webmanifest icon.svg icon-180.png icon-192.png icon-512.png sounds app/www/
+          cp -r index.html style.css core.js games-a.js games-b.js games-c.js iap.js shell.js manifest.webmanifest icon.svg icon-180.png icon-192.png icon-512.png sounds app/www/
 
       - name: Create the iOS project
         working-directory: app
