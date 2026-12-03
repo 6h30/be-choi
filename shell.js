@@ -68,6 +68,11 @@
     grid.style.gap = f.gap + 'px';
   }
   addEventListener('resize', () => { layoutMenu(); });
+  // On iPhone the visible height settles a moment after launch (status bar, safe areas): lay the menu out again
+  // whenever its box changes, so the first row of tiles never slides under the title.
+  if (window.ResizeObserver) new ResizeObserver(() => layoutMenu()).observe(wrap);
+  addEventListener('load', () => { layoutMenu(); setTimeout(layoutMenu, 300); setTimeout(layoutMenu, 1000); });
+  addEventListener('orientationchange', () => setTimeout(layoutMenu, 250));
 
   /* ---------- Vào / ra trò chơi ---------- */
   function startGame(g) {

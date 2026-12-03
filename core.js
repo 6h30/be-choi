@@ -185,17 +185,34 @@
       src.buffer = s.buf; g.gain.value = 1.4; src.connect(g); g.connect(master); src.start();
       return true;
     }
+    // Play the real recording for key rk. On the very first touch the audio engine may still be waking up
+    // (resume() is asynchronous) or the mp3 may not be decoded yet: wait for it instead of staying silent.
+    function waitBuf(k, ms, cb) {
+      const t0 = Date.now();
+      (function poll() {
+        const s = REAL[k];
+        if (!s || s.bad) return;
+        if (s.buf) return cb();
+        if (Date.now() - t0 < ms) setTimeout(poll, 60);
+      })();
+    }
+    function playRealOrFallback(rk, fallback, retried) {
+      const r = rk && REAL[rk];
+      if (!init()) return 0;
+      if (ctx.state !== 'running') {
+        if (!retried) { try { ctx.resume().then(() => playRealOrFallback(rk, fallback, true), () => { }); } catch (e) { } }
+        return (r && r.dur) || 1;
+      }
+      if (r && !r.bad && r.buf && playReal(rk)) return r.dur;
+      if (r && r.raw && !r.bad) { decodeOne(rk); waitBuf(rk, 2500, () => playReal(rk)); return r.dur; }
+      return fallback ? fallback() : 0;
+    }
     loadReal();
     // Thang âm ngũ cung: chạm bừa vẫn nghe hài hòa
     const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
     const api = {
       unlock, vol, tone, hiss, voc, PENTA,
-      animal(emoji) {
-        const k = KEY[emoji], r = k && REAL[k];
-        if (r && !r.bad && r.buf && playReal(k)) return r.dur;
-        if (r && r.raw) decodeOne(k);      // not decoded yet: use the synthesized sound this one time
-        const f = ANIMAL[emoji]; return f ? f() : 0;
-      },
+      animal(emoji) { return playRealOrFallback(KEY[emoji], ANIMAL[emoji]); },
       credits() { return CREDITS; },
       hasReal(emoji) { const k = KEY[emoji], r = k && REAL[k]; return !!(r && r.buf); },
       marimba(f) { tone(f, { dur: 0.9, vol: 0.35, att: 0.004 }); tone(f * 4, { dur: 0.25, vol: 0.1, att: 0.002 }); tone(f * 2, { dur: 0.5, vol: 0.08 }); },
@@ -216,12 +233,7 @@
       piano(f) { tone(f, { dur: 1.4, type: 'triangle', vol: .32, att: .006 }); tone(f * 2, { dur: .7, vol: .1, att: .004 }); tone(f * 3, { dur: .35, vol: .05, att: .003 }); },
       bells(f) { tone(f * 2, { dur: 1.6, vol: .22 }); tone(f * 2 * 2.76, { dur: .7, vol: .08 }); tone(f * 2 * 5.4, { dur: .3, vol: .04 }); },
       drumpad(i) { DRUMS[i % DRUMS.length](); },
-      vehicle(emoji) {
-        const rk = VEH_REAL[emoji], r = rk && REAL[rk];
-        if (r && !r.bad && r.buf && playReal(rk)) return r.dur;       // a real recording (sounds/veh_*.mp3)
-        if (r && r.raw) decodeOne(rk);                                  // not decoded yet: use the computer-made sound this one time
-        const k = VEH_MAP[emoji]; return k ? VEH[k]() : VEH.horn();
-      },
+      vehicle(emoji) { const k = VEH_MAP[emoji]; return playRealOrFallback(VEH_REAL[emoji], k ? VEH[k] : VEH.horn); },
       choo() { return VEH.choo(); },
       alarm() { for (let i = 0; i < 10; i++) tone(i % 2 ? 1700 : 2000, { at: i * .1, dur: .07, type: 'square', vol: .1 }); },
       squeak() { tone(1500, { dur: .09, to: 2600, vol: .35 }); tone(2000, { at: .1, dur: .12, to: 3000, vol: .3 }); },
