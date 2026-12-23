@@ -389,7 +389,7 @@
         else api.say(cur.text, cur.text);
       }
       function layout() {
-        const f = BE.fit(3, innerWidth - 24, innerHeight - 130, 0.12, 250);
+        const f = BE.fit(3, innerWidth - 24, innerHeight - 130 - BE.safeTop(), 0.12, 250);
         opts.style.setProperty('--s', f.s + 'px'); opts.style.setProperty('--g', f.gap + 'px');
       }
       function round() {

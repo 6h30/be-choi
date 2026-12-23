@@ -33,7 +33,7 @@
         const probe = document.createElement('div');            // bottom safe area (iPhone home bar)
         probe.style.cssText = 'position:fixed;bottom:0;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)';
         root.appendChild(probe); const sb = parseFloat(getComputedStyle(probe).paddingBottom) || 0; probe.remove();
-        const top = H < 500 ? 66 : 84, bot = 12 + sb;
+        const top = (H < 500 ? 66 : 84) + BE.safeTop(), bot = 12 + sb;
         let laneH;
         if (!land) {
           // phone upright: picture tiles on top, the four lanes stacked underneath

@@ -317,6 +317,14 @@
     return best;
   };
 
+  // Height of the notch / Dynamic Island area (--st in the stylesheet), for layouts that are sized in script.
+  BE.safeTop = function () {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;top:0;visibility:hidden;padding-top:var(--st)';
+    document.body.appendChild(probe); const v = parseFloat(getComputedStyle(probe).paddingTop) || 0; probe.remove();
+    return v;
+  };
+
   BE.floatText = function (root, text, x, y, cls = '') {
     const s = document.createElement('span');
     s.className = 'ftext ' + cls; s.textContent = text;
